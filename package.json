@@ -221,7 +221,7 @@
     "runed": "^0.37.1"
   },
   "peerDependencies": {
-    "@viamrobotics/sdk": ">=0.57",
+    "@viamrobotics/sdk": ">=0.80",
     "svelte": ">=5"
   },
   "devDependencies": {
@@ -237,7 +237,7 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/svelte": "^5.3.1",
     "@viamrobotics/prettier-config-svelte": "^2.0.0",
-    "@viamrobotics/sdk": "^0.70.0",
+    "@viamrobotics/sdk": "^0.80.0",
     "@viamrobotics/typescript-config": "^0.1.1",
     "eslint": "^10.3.0",
     "eslint-config-prettier": "^10.1.8",
