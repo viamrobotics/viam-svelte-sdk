@@ -1,5 +1,11 @@
 # @viamrobotics/svelte-sdk
 
+## 1.6.0
+
+### Minor Changes
+
+- 2869ef9: Accept an `AccessTokenProvider` as `ViamAppProvider` credentials, so the app client fetches a fresh token before every request. Requires `@viamrobotics/sdk` 0.80 or later
+
 ## 1.5.5
 
 ### Patch Changes
