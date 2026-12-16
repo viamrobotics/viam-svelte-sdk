@@ -1,4 +1,4 @@
-import { render, cleanup } from '@testing-library/svelte';
+import { render, cleanup, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CreateStreamClientTestWrapper from './fixtures/CreateStreamClientTestWrapper.svelte';
 import { refreshSharedStream } from '../create-stream-client.svelte';
@@ -117,6 +117,31 @@ describe('createStreamClient', () => {
     await flushMicrotasks();
 
     expect(mockStreamClient.getStream).toHaveBeenCalledTimes(2);
+  });
+
+  it('retries a failed stream for the next subscriber', async () => {
+    mockStreamClient.getStream
+      .mockRejectedValueOnce(new Error('timed out'))
+      .mockResolvedValueOnce({} as MediaStream);
+
+    render(CreateStreamClientTestWrapper, {
+      props: { partID: 'part-1', resourceName: 'camera-4' },
+    });
+    await flushMicrotasks();
+
+    expect(screen.getByTestId('stream-wrapper').textContent).toContain(
+      'error:timed out'
+    );
+
+    render(CreateStreamClientTestWrapper, {
+      props: { partID: 'part-1', resourceName: 'camera-4' },
+    });
+    await flushMicrotasks();
+
+    expect(mockStreamClient.getStream).toHaveBeenCalledTimes(2);
+    for (const wrapper of screen.getAllByTestId('stream-wrapper')) {
+      expect(wrapper.textContent).toContain('has-stream');
+    }
   });
 
   it('ignores a refresh for a camera nothing is watching', async () => {
