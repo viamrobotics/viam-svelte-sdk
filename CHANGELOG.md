@@ -1,5 +1,11 @@
 # @viamrobotics/svelte-sdk
 
+## 1.6.1
+
+### Patch Changes
+
+- 2be1842: Retry a failed camera stream when the next subscriber arrives, instead of replaying the error
+
 ## 1.6.0
 
 ### Minor Changes
