@@ -1,5 +1,11 @@
 # @viamrobotics/svelte-sdk
 
+## 1.6.2
+
+### Patch Changes
+
+- 7505e92: Fix robot, resource, and stream mutations, `stop` included, and the stream resolutions query being held until reconnect when the browser reports itself offline
+
 ## 1.6.1
 
 ### Patch Changes
