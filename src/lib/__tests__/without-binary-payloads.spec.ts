@@ -15,20 +15,57 @@ const createMessage = <Fields extends object>(
 
 describe('withoutBinaryPayloads()', () => {
   it.each([
-    { payload: new Uint8Array(8), expected: 'Uint8Array(8 bytes)' },
-    { payload: new Float32Array(4), expected: 'Float32Array(16 bytes)' },
-    { payload: new ArrayBuffer(32), expected: 'ArrayBuffer(32 bytes)' },
+    { payload: new Uint8Array(65), expected: 'Uint8Array(65 bytes)' },
+    { payload: new Float32Array(32), expected: 'Float32Array(128 bytes)' },
+    { payload: new ArrayBuffer(128), expected: 'ArrayBuffer(128 bytes)' },
     {
-      payload: new SharedArrayBuffer(16),
-      expected: 'SharedArrayBuffer(16 bytes)',
+      payload: new SharedArrayBuffer(128),
+      expected: 'SharedArrayBuffer(128 bytes)',
     },
     {
-      payload: new DataView(new ArrayBuffer(2)),
-      expected: 'DataView(2 bytes)',
+      payload: new DataView(new ArrayBuffer(128)),
+      expected: 'DataView(128 bytes)',
     },
+    { payload: new Uint8Array(0), expected: 'Uint8Array(0 bytes)' },
   ])('replaces a payload with $expected', ({ payload, expected }) => {
     expect(withoutBinaryPayloads({ response: payload })).toEqual({
       response: expected,
+    });
+  });
+
+  it.each([
+    {
+      payload: new Uint8Array(64).fill(10),
+      expected: `Uint8Array(64 bytes: ${'0a'.repeat(64)})`,
+    },
+    {
+      payload: new Uint8Array([1, 2, 3, 4]).subarray(1, 3),
+      expected: 'Uint8Array(2 bytes: 0203)',
+    },
+    {
+      payload: new Uint8Array([0, 255]).buffer,
+      expected: 'ArrayBuffer(2 bytes: 00ff)',
+    },
+    {
+      payload: new SharedArrayBuffer(2),
+      expected: 'SharedArrayBuffer(2 bytes: 0000)',
+    },
+    {
+      payload: new DataView(new Uint8Array([1, 2, 3]).buffer, 1),
+      expected: 'DataView(2 bytes: 0203)',
+    },
+  ])('keeps the bytes of a small payload in $expected', (testCase) => {
+    expect(withoutBinaryPayloads({ response: testCase.payload })).toEqual({
+      response: testCase.expected,
+    });
+  });
+
+  it('describes a detached buffer', () => {
+    const buffer = new ArrayBuffer(8);
+    structuredClone(buffer, { transfer: [buffer] });
+
+    expect(withoutBinaryPayloads({ response: buffer })).toEqual({
+      response: 'ArrayBuffer(0 bytes)',
     });
   });
 
@@ -44,7 +81,9 @@ describe('withoutBinaryPayloads()', () => {
 
     expect(withoutBinaryPayloads(data)).toEqual({
       response: {
-        images: [{ mimeType: 'image/jpeg', image: 'Uint8Array(3 bytes)' }],
+        images: [
+          { mimeType: 'image/jpeg', image: 'Uint8Array(3 bytes: 000000)' },
+        ],
         metadata: { capturedAt: 1 },
       },
     });
@@ -80,7 +119,10 @@ describe('withoutBinaryPayloads()', () => {
       response: { image: new Uint8Array(2), metadata },
     });
 
-    expect(result.response).toEqual({ image: 'Uint8Array(2 bytes)', metadata });
+    expect(result.response).toEqual({
+      image: 'Uint8Array(2 bytes: 0000)',
+      metadata,
+    });
     expect((result.response as { metadata: unknown }).metadata).toBe(metadata);
   });
 
@@ -90,7 +132,7 @@ describe('withoutBinaryPayloads()', () => {
     const result = withoutBinaryPayloads({ response: tensor });
 
     expect(JSON.stringify(result)).toBe(
-      '{"response":{"shape":["1","4"],"data":"Uint8Array(4 bytes)"}}'
+      '{"response":{"shape":["1","4"],"data":"Uint8Array(4 bytes: 00000000)"}}'
     );
   });
 
@@ -103,8 +145,8 @@ describe('withoutBinaryPayloads()', () => {
 
     expect(result).toEqual({
       response: {
-        latest: { bytes: 'Uint8Array(2 bytes)' },
-        message: { frame: { bytes: 'Uint8Array(2 bytes)' } },
+        latest: { bytes: 'Uint8Array(2 bytes: 0000)' },
+        message: { frame: { bytes: 'Uint8Array(2 bytes: 0000)' } },
       },
     });
     const response = result.response as {
@@ -119,7 +161,7 @@ describe('withoutBinaryPayloads()', () => {
     node.self = node;
 
     expect(withoutBinaryPayloads({ response: node })).toEqual({
-      response: { bytes: 'Uint8Array(2 bytes)', self: '[Circular]' },
+      response: { bytes: 'Uint8Array(2 bytes: 0000)', self: '[Circular]' },
     });
   });
 
@@ -130,24 +172,28 @@ describe('withoutBinaryPayloads()', () => {
 
     expect(withoutBinaryPayloads({ response: parent })).toEqual({
       response: {
-        bytes: 'Uint8Array(2 bytes)',
+        bytes: 'Uint8Array(2 bytes: 0000)',
         child: { parent: '[Circular]' },
       },
     });
   });
 
-  it('replaces a value it cannot read with its error', () => {
-    const response = {};
-    Object.defineProperty(response, 'image', {
-      enumerable: true,
-      get: () => {
+  it('replaces only the value it cannot read with its error', () => {
+    const response = {
+      ok: 1,
+      get image(): Uint8Array {
         throw new Error('released');
       },
-    });
+      bytes: new Uint8Array(2),
+    };
 
     expect(withoutBinaryPayloads({ queryId: 1, response })).toEqual({
       queryId: 1,
-      response: '[Unreadable: Error: released]',
+      response: {
+        ok: 1,
+        image: '[Unreadable: Error: released]',
+        bytes: 'Uint8Array(2 bytes: 0000)',
+      },
     });
   });
 

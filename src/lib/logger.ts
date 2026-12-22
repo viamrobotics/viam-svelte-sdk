@@ -17,8 +17,9 @@ export interface LogEntry {
   message: string;
   /**
    * Binary payloads appear as their type and size, like
-   * `Uint8Array(8388608 bytes)`, bigints as decimal strings, and cycles as
-   * `'[Circular]'`.
+   * `Uint8Array(8388608 bytes)`, with the bytes as hex when there are at most
+   * 64, like `Uint8Array(2 bytes: 01ff)`. Bigints appear as decimal strings,
+   * and cycles as `'[Circular]'`.
    */
   data?: Record<string, unknown>;
 }

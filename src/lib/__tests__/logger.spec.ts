@@ -33,7 +33,7 @@ describe('the SDK log buffer', () => {
     expect(entry.data).toMatchObject({
       response: {
         count: '2',
-        bytes: 'Uint8Array(4 bytes)',
+        bytes: 'Uint8Array(4 bytes: 00000000)',
         self: '[Circular]',
       },
     });

@@ -8,8 +8,27 @@ const isBinaryPayload = (value: object): value is BinaryPayload =>
   (typeof SharedArrayBuffer !== 'undefined' &&
     value instanceof SharedArrayBuffer);
 
-const describePayload = (payload: BinaryPayload): string =>
-  `${payload.constructor.name}(${payload.byteLength} bytes)`;
+/** Large enough for an identifier or a hash, too small for media. */
+const MAX_HEX_BYTES = 64;
+
+const toHex = (payload: BinaryPayload): string => {
+  const bytes = ArrayBuffer.isView(payload)
+    ? new Uint8Array(payload.buffer, payload.byteOffset, payload.byteLength)
+    : new Uint8Array(payload);
+
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join(
+    ''
+  );
+};
+
+const describePayload = (payload: BinaryPayload): string => {
+  const { byteLength } = payload;
+  // A detached buffer also has no bytes, and throws when viewed.
+  const hex =
+    byteLength > 0 && byteLength <= MAX_HEX_BYTES ? `: ${toHex(payload)}` : '';
+
+  return `${payload.constructor.name}(${byteLength} bytes${hex})`;
+};
 
 /** Stands in for an object reached again while it is still being walked. */
 const CIRCULAR = '[Circular]';
@@ -32,15 +51,17 @@ const replaceChildren = (value: object, walk: Walk): object | undefined => {
   // Arrays go by index, since Object.keys would allocate a string per item.
   const keys = Array.isArray(value) ? undefined : Object.keys(value);
   const count = keys?.length ?? (value as unknown[]).length;
-  let copy: object | undefined;
+  // Collects what the loop reads, since reading a property again to copy it
+  // could throw outside the `try`.
+  const items: unknown[] = [];
+  let differs = false;
 
   for (let index = 0; index < count; index += 1) {
-    const key = keys?.[index] ?? index;
     let item: unknown;
     let replaced: unknown;
 
     try {
-      item = Reflect.get(value, key);
+      item = Reflect.get(value, keys?.[index] ?? index);
       replaced = replace(item, walk);
     } catch (error) {
       // Such as a getter that throws, or data nested deeper than the stack allows
@@ -48,13 +69,13 @@ const replaceChildren = (value: object, walk: Walk): object | undefined => {
       replaced = `[Unreadable: ${String(error)}]`;
     }
 
-    if (Object.is(replaced, item)) continue;
-
-    copy ??= Array.isArray(value) ? value.slice() : { ...value };
-    Reflect.set(copy, key, replaced);
+    items.push(replaced);
+    differs ||= !Object.is(replaced, item);
   }
 
-  return copy;
+  if (!differs) return undefined;
+  if (keys === undefined) return items;
+  return Object.fromEntries(keys.map((key, index) => [key, items[index]]));
 };
 
 const replace = (value: unknown, walk: Walk): unknown => {
@@ -92,9 +113,10 @@ const replace = (value: unknown, walk: Walk): unknown => {
  * Prepares the data of a log entry for the log buffer, which outlives the
  * queries it records. Replaces every binary payload, such as a point cloud or
  * an image, with a string naming its type and size, so the buffer does not
- * keep its bytes in memory. Also replaces each bigint with a decimal string,
- * each cycle with `'[Circular]'`, and each value it cannot read with its
- * error, so the buffer always serializes as JSON.
+ * keep its bytes in memory. The string of a payload of up to 64 bytes, such as
+ * a document ID, includes them as hex. Also replaces each bigint with a
+ * decimal string, each cycle with `'[Circular]'`, and each value it cannot read
+ * with its error, so the buffer always serializes as JSON.
  *
  * Copies only the arrays and objects on the way to a replacement and never
  * modifies `data`. An object with a `toJSON`, like a protobuf message, is
@@ -104,8 +126,10 @@ const replace = (value: unknown, walk: Walk): unknown => {
  * @returns A copy of `data` with its replacements, or `data` itself when
  *   nothing in it is replaced
  * @example
- * withoutBinaryPayloads({ method: 'getPointCloud', response: new Uint8Array(8) });
- * // { method: 'getPointCloud', response: 'Uint8Array(8 bytes)' }
+ * withoutBinaryPayloads({ method: 'getPointCloud', response: new Uint8Array(1024) });
+ * // { method: 'getPointCloud', response: 'Uint8Array(1024 bytes)' }
+ * withoutBinaryPayloads({ response: new Uint8Array([1, 255]) });
+ * // { response: 'Uint8Array(2 bytes: 01ff)' }
  */
 export const withoutBinaryPayloads = (
   data: Record<string, unknown>
