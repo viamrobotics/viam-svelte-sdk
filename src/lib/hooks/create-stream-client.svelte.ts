@@ -212,6 +212,12 @@ export const createStreamClient = (
       refetchOnWindowFocus: false,
       refetchOnMount: false,
 
+      // The stream runs over the machine's own connection, so the browser's online state must not hold the call.
+      networkMode: 'always',
+      // Pinned, because Tanstack derives this from `networkMode` and 'always'
+      // would otherwise turn it off.
+      refetchOnReconnect: true,
+
       queryFn: async () => {
         const logger = createQueryLogger(name, 'getOptions');
         logger.request(undefined);
@@ -240,6 +246,8 @@ export const createStreamClient = (
       'stream',
       'setOptions',
     ],
+    // The stream runs over the machine's own connection, so the browser's online state must not hold the call.
+    networkMode: 'always' as const,
     mutationFn: async (resolution?: streamApi.Resolution) => {
       if (resolution) {
         const logger = createQueryLogger(name, 'setOptions');
