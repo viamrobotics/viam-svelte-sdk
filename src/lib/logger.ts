@@ -5,6 +5,8 @@ import {
   type LogLevelType,
 } from 'loglayer';
 
+import { withoutBinaryPayloads } from './without-binary-payloads';
+
 /**
  * The structure of a log entry. Can be exported using the `getSDKLogs` function.
  * @public
@@ -13,6 +15,11 @@ export interface LogEntry {
   timestamp: string;
   level: string;
   message: string;
+  /**
+   * Binary payloads appear as their type and size, like
+   * `Uint8Array(8388608 bytes)`, bigints as decimal strings, and cycles as
+   * `'[Circular]'`.
+   */
   data?: Record<string, unknown>;
 }
 
@@ -115,7 +122,7 @@ const cacheTransport = new BlankTransport({
       timestamp: new Date().toISOString(),
       level: logLevel,
       message: messages.join(' '),
-      ...(hasData && data ? { data } : {}),
+      ...(hasData && data ? { data: withoutBinaryPayloads(data) } : {}),
     });
 
     return messages;
