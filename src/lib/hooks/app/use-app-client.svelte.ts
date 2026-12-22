@@ -1,5 +1,6 @@
 import {
   createViamClient,
+  type AccessTokenProvider,
   type Credentials,
   type ViamClient,
 } from '@viamrobotics/sdk';
@@ -15,7 +16,7 @@ interface Context {
 
 interface ViamAppClientOptions {
   serviceHost: string;
-  credentials: Credentials;
+  credentials: Credentials | AccessTokenProvider;
 }
 
 export const provideViamClient = (

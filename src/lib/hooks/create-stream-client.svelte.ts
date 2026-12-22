@@ -38,6 +38,31 @@ const sharedStreamKey = (partID: string, resourceName: string) =>
   `${partID}:${resourceName}`;
 
 /**
+ * Fetches the track for every subscriber. A failure is reported but not kept
+ * for later, so the next subscriber to arrive retries.
+ */
+const fetchSharedStream = (entry: SharedStreamEntry, resourceName: string) => {
+  const fetchPromise = (async () => {
+    try {
+      const stream = await entry.streamClient.getStream(resourceName);
+      entry.mediaStream = stream ?? null;
+      entry.error = undefined;
+    } catch (nextError) {
+      entry.mediaStream = null;
+      entry.error = nextError as Error;
+    }
+  })();
+
+  entry.fetchPromise = fetchPromise;
+  void fetchPromise.then(() => {
+    entry.fetchPromise = null;
+    for (const listener of entry.listeners) {
+      listener(entry.mediaStream, entry.error);
+    }
+  });
+};
+
+/**
  * Re-acquires the track after the resource behind a name is rebuilt.
  *
  * The rebuilt resource has no idea it owes anyone a stream, so the old track
@@ -110,22 +135,10 @@ const acquireSharedStream = (
   activeEntry.refCount++;
   activeEntry.listeners.add(subscriber);
 
-  if (activeEntry.mediaStream || activeEntry.error) {
-    subscriber(activeEntry.mediaStream, activeEntry.error);
+  if (activeEntry.mediaStream) {
+    subscriber(activeEntry.mediaStream, undefined);
   } else if (!activeEntry.fetchPromise) {
-    activeEntry.fetchPromise = (async () => {
-      try {
-        const stream = await activeEntry.streamClient.getStream(resourceName);
-        activeEntry.mediaStream = stream ?? null;
-        activeEntry.error = undefined;
-      } catch (nextError) {
-        activeEntry.mediaStream = null;
-        activeEntry.error = nextError as Error;
-      }
-      for (const listener of activeEntry.listeners) {
-        listener(activeEntry.mediaStream, activeEntry.error);
-      }
-    })();
+    fetchSharedStream(activeEntry, resourceName);
   }
 
   return () => {

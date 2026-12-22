@@ -2,7 +2,7 @@
   "name": "@viamrobotics/svelte-sdk",
   "description": "Build Svelte apps with Viam",
   "license": "Apache-2.0",
-  "version": "1.5.3",
+  "version": "1.6.1",
   "scripts": {
     "dev": "vite dev",
     "build": "wireit",
@@ -221,14 +221,14 @@
     "runed": "^0.37.1"
   },
   "peerDependencies": {
-    "@viamrobotics/sdk": ">=0.57",
+    "@viamrobotics/sdk": ">=0.80",
     "svelte": ">=5"
   },
   "devDependencies": {
     "@changesets/cli": "^2.31.0",
     "@eslint/compat": "^2.0.5",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.59.1",
+    "@playwright/test": "^1.65.1",
     "@sveltejs/adapter-static": "^3.0.10",
     "@sveltejs/kit": "^2.59.1",
     "@sveltejs/package": "^2.5.7",
@@ -237,7 +237,7 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/svelte": "^5.3.1",
     "@viamrobotics/prettier-config-svelte": "^2.0.0",
-    "@viamrobotics/sdk": "^0.70.0",
+    "@viamrobotics/sdk": "^0.80.0",
     "@viamrobotics/typescript-config": "^0.1.1",
     "eslint": "^10.3.0",
     "eslint-config-prettier": "^10.1.8",

@@ -1,5 +1,29 @@
 # @viamrobotics/svelte-sdk
 
+## 1.6.1
+
+### Patch Changes
+
+- 2be1842: Retry a failed camera stream when the next subscriber arrives, instead of replaying the error
+
+## 1.6.0
+
+### Minor Changes
+
+- 2869ef9: Accept an `AccessTokenProvider` as `ViamAppProvider` credentials, so the app client fetches a fresh token before every request. Requires `@viamrobotics/sdk` 0.80 or later
+
+## 1.5.5
+
+### Patch Changes
+
+- 68d777a: Queries and streams fetch with the arguments of their own key, so a query whose arguments change no longer corrupts another query sharing its old key.
+
+## 1.5.4
+
+### Patch Changes
+
+- 083d6db: Fix `useMachineStatus` and `useResourceStatuses` reporting a resource twice when a remote shares its name with a local resource
+
 ## 1.5.3
 
 ### Patch Changes
