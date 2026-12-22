@@ -32,9 +32,6 @@ export const createResourceMutation = <T extends Resource, K extends keyof T>(
       name,
       methodName,
     ],
-    // A machine on a local network is reachable while the browser reports offline. The default
-    // `online` mode would hold the call, a stop included, and send it once the browser is back online.
-    networkMode: 'always',
     mutationFn: async (request) => {
       const clientFunc = client.current?.[method];
 

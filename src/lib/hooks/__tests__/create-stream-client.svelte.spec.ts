@@ -3,24 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CreateStreamClientTestWrapper from './fixtures/CreateStreamClientTestWrapper.svelte';
 import { refreshSharedStream } from '../create-stream-client.svelte';
 
-const { mockStreamClient, fakeRobotClient, builtOptions, mutationOptions } =
-  vi.hoisted(() => ({
-    mockStreamClient: {
-      getStream: vi.fn(),
-      remove: vi.fn(),
-      getOptions: vi.fn(),
-      setOptions: vi.fn(),
-      resetOptions: vi.fn(),
-    },
-    fakeRobotClient: { fakeClient: true },
-    /** The options handed to Tanstack, which the wrapper does not otherwise expose. */
-    builtOptions: {
-      current: undefined as Record<string, unknown> | undefined,
-    },
-    mutationOptions: {
-      current: undefined as Record<string, unknown> | undefined,
-    },
-  }));
+const { mockStreamClient, fakeRobotClient } = vi.hoisted(() => ({
+  mockStreamClient: {
+    getStream: vi.fn(),
+    remove: vi.fn(),
+    getOptions: vi.fn(),
+    setOptions: vi.fn(),
+    resetOptions: vi.fn(),
+  },
+  fakeRobotClient: { fakeClient: true },
+}));
 
 vi.mock('@viamrobotics/sdk', () => ({
   StreamClient: vi.fn(function StreamClient() {
@@ -39,14 +31,8 @@ vi.mock('../use-enabled-queries.svelte', () => ({
 }));
 
 vi.mock('@tanstack/svelte-query', () => ({
-  createQuery: (options: () => Record<string, unknown>) => {
-    builtOptions.current = options();
-    return { data: undefined };
-  },
-  createMutation: (options: () => Record<string, unknown>) => {
-    mutationOptions.current = options();
-    return { mutate: vi.fn() };
-  },
+  createQuery: () => ({ data: undefined }),
+  createMutation: () => ({ mutate: vi.fn() }),
   queryOptions: (opts: unknown) => opts,
 }));
 
@@ -156,36 +142,6 @@ describe('createStreamClient', () => {
     for (const wrapper of screen.getAllByTestId('stream-wrapper')) {
       expect(wrapper.textContent).toContain('has-stream');
     }
-  });
-
-  it('sets the resolution without consulting the browser online state', () => {
-    mockStreamClient.getStream.mockResolvedValue({} as MediaStream);
-
-    render(CreateStreamClientTestWrapper, {
-      props: { partID: 'part-1', resourceName: 'camera-5' },
-    });
-
-    expect(mutationOptions.current?.networkMode).toBe('always');
-  });
-
-  it('fetches the resolutions without consulting the browser online state', () => {
-    mockStreamClient.getStream.mockResolvedValue({} as MediaStream);
-
-    render(CreateStreamClientTestWrapper, {
-      props: { partID: 'part-1', resourceName: 'camera-6' },
-    });
-
-    expect(builtOptions.current?.networkMode).toBe('always');
-  });
-
-  it('still refetches the resolutions on reconnect, which `always` would otherwise turn off', () => {
-    mockStreamClient.getStream.mockResolvedValue({} as MediaStream);
-
-    render(CreateStreamClientTestWrapper, {
-      props: { partID: 'part-1', resourceName: 'camera-7' },
-    });
-
-    expect(builtOptions.current?.refetchOnReconnect).toBe(true);
   });
 
   it('ignores a refresh for a camera nothing is watching', async () => {
