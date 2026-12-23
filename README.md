@@ -343,6 +343,8 @@ The SDK uses a built-in logger that writes all messages (including query/mutatio
 
 By default the console output is enabled at the `info` level. Use `setSDKLogLevel` to change the level or silence the console entirely. The log buffer always captures all levels regardless of the console setting.
 
+The buffer records binary payloads, such as point clouds and images, as their type and size, like `Uint8Array(8388608 bytes)`, so it does not keep their bytes in memory. Payloads of up to 64 bytes, such as document IDs, include their bytes as hex, like `Uint8Array(2 bytes: 01ff)`. It also records bigints as decimal strings and cycles as `'[Circular]'`, so the entries serialize with `JSON.stringify`.
+
 **Available log levels** (from `SDKLogLevel`): `trace`, `debug`, `info`, `warn`, `error`, `fatal`.
 
 Setting the level to `trace` also enables the TypeScript SDK's built-in gRPC trace logging, which logs every unary and streaming gRPC request/response to the console via `console.trace` and `console.debug`. You must refresh the page after setting the level to enable/disable the trace output.
