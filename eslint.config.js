@@ -10,6 +10,8 @@ const gitignorePath = fileURLToPath(new URL('./.gitignore', import.meta.url));
 
 export default ts.config(
   includeIgnoreFile(gitignorePath),
+  // Installed and rewritten by houserules
+  { ignores: ['.claude/**'] },
   js.configs.recommended,
   ...ts.configs.recommended,
   ...svelte.configs.recommended,
@@ -40,6 +42,8 @@ export default ts.config(
     rules: {
       // Currently has false positives
       'svelte/prefer-svelte-reactivity': 'off',
+      'svelte/valid-compile': 'error',
+      'svelte/no-unused-svelte-ignore': 'error',
     },
   }
 );

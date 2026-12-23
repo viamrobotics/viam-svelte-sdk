@@ -1,0 +1,169 @@
+{
+  "$schema": "../node_modules/@houserules/cli/schema/houserules.config.schema.json",
+  "version": 2,
+  "packageManager": "pnpm",
+  "fix": {
+    "runner": "pnpm",
+    "filterFlag": "",
+    "runScriptPrefix": [
+      "run"
+    ],
+    "commands": [
+      "lint:fix",
+      "format:fix"
+    ],
+    "onSubagentStop": false,
+    "passPaths": true,
+    "commandExtensions": {
+      "lint:fix": [
+        "ts",
+        "js",
+        "mjs",
+        "cjs",
+        "svelte"
+      ]
+    }
+  },
+  "verify": {
+    "runner": "pnpm",
+    "filterFlag": "",
+    "runScriptPrefix": [
+      "run"
+    ],
+    "commands": [
+      "verify"
+    ]
+  },
+  "lintableExtensions": [
+    "ts",
+    "tsx",
+    "js",
+    "jsx",
+    "mjs",
+    "cjs",
+    "mts",
+    "cts",
+    "svelte",
+    "md",
+    "json",
+    "css",
+    "html"
+  ],
+  "generatedFilePattern": "/(?:CHANGELOG|BACKLOG)\\.md$",
+  "guard": {
+    "gitCommit": true,
+    "gitPush": true,
+    "gitStash": true,
+    "gitDiscard": true,
+    "prCreate": true,
+    "custom": []
+  },
+  "changesets": {
+    "enabled": true,
+    "stopCheck": true,
+    "baseBranch": "main"
+  },
+  "ledger": {
+    "enabled": false
+  },
+  "modules": [
+    "core",
+    "lint-fix",
+    "session-context",
+    "rename",
+    "reviewers",
+    "debug-session",
+    "plans",
+    "orchestrate",
+    "research",
+    "verify-changed",
+    "ready",
+    "sweep",
+    "read-guard",
+    "regen",
+    "statusline",
+    "tool-output-trim",
+    "code-cleanliness",
+    "ci-settings",
+    "svelte/svelte",
+    "svelte/svelte-mcp",
+    "typescript/typescript",
+    "testing/testing",
+    "changesets/changesets",
+    "wireit/wireit",
+    "wireit/wireit-lint",
+    "wireit/wireit-setup",
+    "prose/code-comments",
+    "prose/prose-voice",
+    "prose/pr-description",
+    "accessibility/accessibility"
+  ],
+  "moduleOptions": {
+    "orchestrate": [
+      "research"
+    ],
+    "svelte/svelte": [
+      "sveltekit"
+    ],
+    "testing/testing": [
+      "typescript",
+      "svelte"
+    ],
+    "accessibility/accessibility": [
+      "svelte"
+    ]
+  },
+  "targets": [
+    {
+      "name": "svelte-sdk",
+      "prefix": "SVELTESDK",
+      "packageName": "@viamrobotics/svelte-sdk",
+      "pathPrefix": "",
+      "sourcePath": "src",
+      "label": "Svelte Sdk",
+      "verifyCommands": [
+        "check",
+        "test",
+        "lint"
+      ]
+    }
+  ],
+  "plugins": [
+    {
+      "name": "@houserules/plugin-svelte",
+      "alias": "svelte"
+    },
+    {
+      "name": "@houserules/plugin-typescript",
+      "alias": "typescript"
+    },
+    {
+      "name": "@houserules/plugin-testing",
+      "alias": "testing"
+    },
+    {
+      "name": "@houserules/plugin-changesets",
+      "alias": "changesets"
+    },
+    {
+      "name": "@houserules/plugin-wireit",
+      "alias": "wireit"
+    },
+    {
+      "name": "@houserules/plugin-prose",
+      "alias": "prose"
+    },
+    {
+      "name": "@houserules/plugin-accessibility",
+      "alias": "accessibility"
+    }
+  ],
+  "ejected": [
+    ".claude/settings.ci.json"
+  ],
+  "orchestrate": {
+    "workerTools": [
+      "mcp__svelte__svelte-autofixer"
+    ]
+  }
+}

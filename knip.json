@@ -7,5 +7,6 @@
   "project": ["src/**/*.{ts,svelte}"],
   "paths": {
     "$lib/*": ["src/lib/*"]
-  }
+  },
+  "ignoreDependencies": ["@houserules/plugin-.*"]
 }
