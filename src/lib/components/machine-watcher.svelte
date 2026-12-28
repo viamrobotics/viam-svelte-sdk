@@ -5,7 +5,7 @@ import { useMachineStatus } from '$lib/hooks/machine-status.svelte';
 import { useResourceGenerationsPublisher } from '$lib/hooks/resource-generation.svelte';
 import { resourceGenerationsFromStatus } from '$lib/hooks/resource-generations-from-status';
 import { resourceQueryKeyPrefix } from '$lib/hooks/resource-query-key';
-import { robotQueryKey, robotQueryKeyPrefix } from '$lib/hooks/robot-query-key';
+import { robotQueryKeyPrefix } from '$lib/hooks/robot-query-key';
 import {
   STATE_REMOVING,
   STATE_UNCONFIGURED,
@@ -62,8 +62,9 @@ const listedResources = $derived(
 
 let lastListed: string | undefined;
 
-// `resourceNames` never refetches on its own, so a remote or module that
-// registers after the machine reports running would be invisible until reload.
+// Robot queries such as `resourceNames` and `frameSystemConfig` answer only for
+// built resources and never refetch on their own. A module or remote that
+// registers late leaves the config revision alone, so this is what catches it.
 $effect(() => {
   if (!query.data || listedResources === lastListed) {
     return;
@@ -72,7 +73,7 @@ $effect(() => {
   lastListed = listedResources;
 
   queryClient.invalidateQueries({
-    queryKey: robotQueryKey(partID, 'resourceNames'),
+    queryKey: robotQueryKeyPrefix(partID),
   });
 });
 
