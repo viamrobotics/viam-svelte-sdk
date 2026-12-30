@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { robotApi } from '@viamrobotics/sdk';
 import { useQueryClient } from '@tanstack/svelte-query';
 
 import { useMachineStatus } from '$lib/hooks/machine-status.svelte';
@@ -7,6 +8,7 @@ import { resourceGenerationsFromStatus } from '$lib/hooks/resource-generations-f
 import { resourceQueryKeyPrefix } from '$lib/hooks/resource-query-key';
 import { robotQueryKeyPrefix } from '$lib/hooks/robot-query-key';
 import {
+  STATE_CONFIGURING,
   STATE_REMOVING,
   STATE_UNCONFIGURED,
 } from '$lib/hooks/resource-status-state';
@@ -42,6 +44,9 @@ $effect(() => {
   return () => publisher?.withdraw(watched);
 });
 
+const resourceIdentity = ({ name }: robotApi.ResourceStatus) =>
+  `${name?.namespace ?? ''}/${name?.type ?? ''}/${name?.subtype ?? ''}/${name?.name ?? ''}`;
+
 // `resourceNames` lists only what `HasResource` accepts, so an unconfigured,
 // removing, or errored node is in the status but not in the list. Mirroring that
 // is what lets a resource becoming ready register as a change. Full identity, so
@@ -52,25 +57,42 @@ const listedResources = $derived(
       ({ state, error }) =>
         state !== STATE_UNCONFIGURED && state !== STATE_REMOVING && !error
     )
-    .map(
-      ({ name }) =>
-        `${name?.namespace ?? ''}/${name?.type ?? ''}/${name?.subtype ?? ''}/${name?.name ?? ''}`
-    )
+    .map((status) => resourceIdentity(status))
     .toSorted()
     .join('|')
 );
 
+// A configuring node counts as listed because a reconfigure keeps its old
+// instance. A first build or a module rebuild has no instance, though, and the
+// status does not say which it is, so finishing has to count as a change too.
+const configuringResources = $derived(
+  (query.data?.resources ?? [])
+    .filter(({ state }) => state === STATE_CONFIGURING)
+    .map((status) => resourceIdentity(status))
+);
+
 let lastListed: string | undefined;
+let lastConfiguring: string[] = [];
 
 // Robot queries such as `resourceNames` and `frameSystemConfig` answer only for
 // built resources and never refetch on their own. A module or remote that
 // registers late leaves the config revision alone, so this is what catches it.
 $effect(() => {
-  if (!query.data || listedResources === lastListed) {
+  if (!query.data) {
     return;
   }
 
+  const listChanged = listedResources !== lastListed;
+  const finishedConfiguring = lastConfiguring.some(
+    (identity) => !configuringResources.includes(identity)
+  );
+
   lastListed = listedResources;
+  lastConfiguring = configuringResources;
+
+  if (!listChanged && !finishedConfiguring) {
+    return;
+  }
 
   queryClient.invalidateQueries({
     queryKey: robotQueryKeyPrefix(partID),
