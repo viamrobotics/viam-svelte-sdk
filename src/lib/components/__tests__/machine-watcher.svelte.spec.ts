@@ -283,6 +283,49 @@ describe('MachineWatcher', () => {
     expect(isStale(resourceNamesQuery)).toBe(true);
   });
 
+  it('invalidates robot queries when a resource registers late', async () => {
+    mount();
+    await poll([status('camera-1', 100n)], 'rev-1');
+
+    queryClient.setQueryData(frameSystemQuery, 'first-config');
+
+    // A module finishing its deploy adds frames without moving the config
+    // revision.
+    await poll([status('camera-1', 100n), status('camera-2', 100n)], 'rev-1');
+
+    expect(isStale(frameSystemQuery)).toBe(true);
+  });
+
+  it('invalidates robot queries when a resource finishes configuring', async () => {
+    mount();
+    await poll([status('camera-1', 100n, STATE_UNCONFIGURED)], 'rev-1');
+
+    queryClient.setQueryData(frameSystemQuery, 'first-config');
+
+    await poll([status('camera-1', 100n)], 'rev-1');
+
+    expect(isStale(frameSystemQuery)).toBe(true);
+  });
+
+  it('invalidates robot queries when a listed resource finishes building', async () => {
+    mount();
+
+    // A first build and a module rebuild both sit in CONFIGURING with no
+    // instance, so a response from this window is missing the resource.
+    await poll([status('camera-1', 100n, STATE_CONFIGURING)], 'rev-1');
+
+    queryClient.setQueryData(resourceNamesQuery, []);
+    queryClient.setQueryData(frameSystemQuery, 'first-config');
+
+    await poll([status('camera-1', 200n, STATE_CONFIGURING)], 'rev-1');
+    expect(isStale(frameSystemQuery)).toBe(false);
+
+    await poll([status('camera-1', 300n)], 'rev-1');
+
+    expect(isStale(resourceNamesQuery)).toBe(true);
+    expect(isStale(frameSystemQuery)).toBe(true);
+  });
+
   it('refetches resourceNames when a resource disappears', async () => {
     mount();
     await poll([status('camera-1', 100n), status('camera-2', 100n)]);
