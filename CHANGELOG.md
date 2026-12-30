@@ -1,5 +1,12 @@
 # @viamrobotics/svelte-sdk
 
+## 1.6.3
+
+### Patch Changes
+
+- e901dd9: Fix the SDK log buffer keeping every binary query response, such as point clouds and images, in memory
+- 2275cc5: Refetch robot queries when a resource finishes building or goes away
+
 ## 1.6.2
 
 ### Patch Changes
